@@ -13,6 +13,7 @@ use Shimomo\AutoraceNewsCollector\Http\HttpFetcher;
 use Shimomo\AutoraceNewsCollector\Http\NativeSleeper;
 use Shimomo\AutoraceNewsCollector\Sources\AutoraceJpSource;
 use Shimomo\AutoraceNewsCollector\Sources\NikkanSportsSource;
+use Shimomo\AutoraceNewsCollector\Sources\WordPressFeedSource;
 use Shimomo\AutoraceNewsCollector\Sources\WordPressSite;
 use Shimomo\AutoraceNewsCollector\Sources\WordPressSource;
 use Shimomo\AutoraceNewsCollector\Sources\YouTubeSource;
@@ -38,8 +39,11 @@ final class Collector
      * 既定の8ソース。ソースキーは7種で、川口だけ news と interview の2つ。
      * 同じ HttpFetcher を全ソースで共有するので、待機間隔もソースをまたいで効く。
      *
+     * 川口と伊勢崎は REST API をログイン必須にした（川口 2026-11-08 ごろ、伊勢崎 2026-12-01。HTTP 401 `rest_login_required`）ので
+     * RSS で取る。浜松は /feed/ が空、山陽は REST が開いているので REST のまま。
+     *
      * @param ?\Shimomo\AutoraceNewsCollector\Http\HttpFetcher $fetcher
-     * @param int $maxPages WordPress 4場の since 指定時のページ送り上限
+     * @param int $maxPages REST で取る WordPress（浜松・山陽）の since 指定時のページ送り上限
      * @return self
      */
     public static function default(?HttpFetcher $fetcher = null, int $maxPages = 3): self
@@ -50,9 +54,9 @@ final class Collector
         return new self([
             new AutoraceJpSource($fetcher, $normalizer),
             new NikkanSportsSource($fetcher, $normalizer),
-            new WordPressSource(WordPressSite::kawaguchiNews(), $fetcher, $maxPages, $normalizer),
-            new WordPressSource(WordPressSite::kawaguchiInterview(), $fetcher, $maxPages, $normalizer),
-            new WordPressSource(WordPressSite::isesaki(), $fetcher, $maxPages, $normalizer),
+            new WordPressFeedSource(WordPressSite::kawaguchiNews(), $fetcher, $normalizer),
+            new WordPressFeedSource(WordPressSite::kawaguchiInterview(), $fetcher, $normalizer),
+            new WordPressFeedSource(WordPressSite::isesaki(), $fetcher, $normalizer),
             new WordPressSource(WordPressSite::hamamatsu(), $fetcher, $maxPages, $normalizer),
             new WordPressSource(WordPressSite::sanyo(), $fetcher, $maxPages, $normalizer),
             new YouTubeSource($fetcher),

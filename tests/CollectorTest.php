@@ -18,6 +18,7 @@ use Shimomo\AutoraceNewsCollector\Http\HttpFetcher;
 use Shimomo\AutoraceNewsCollector\SourceFailure;
 use Shimomo\AutoraceNewsCollector\Sources\AutoraceJpSource;
 use Shimomo\AutoraceNewsCollector\Sources\NikkanSportsSource;
+use Shimomo\AutoraceNewsCollector\Sources\WordPressFeedSource;
 use Shimomo\AutoraceNewsCollector\Sources\WordPressSite;
 use Shimomo\AutoraceNewsCollector\Sources\WordPressSource;
 use Shimomo\AutoraceNewsCollector\Sources\YouTubeSource;
@@ -127,7 +128,11 @@ final class CollectorTest extends TestCase
         );
         self::assertInstanceOf(AutoraceJpSource::class, $sources[0]);
         self::assertInstanceOf(NikkanSportsSource::class, $sources[1]);
-        self::assertInstanceOf(WordPressSource::class, $sources[2]);
+        // 川口と伊勢崎は REST がログイン必須になったので RSS、浜松と山陽は REST
+        self::assertInstanceOf(WordPressFeedSource::class, $sources[2]);
+        self::assertInstanceOf(WordPressFeedSource::class, $sources[3]);
+        self::assertInstanceOf(WordPressFeedSource::class, $sources[4]);
+        self::assertInstanceOf(WordPressSource::class, $sources[5]);
         self::assertInstanceOf(WordPressSource::class, $sources[6]);
         self::assertInstanceOf(YouTubeSource::class, $sources[7]);
         self::assertSame('川口オートレース', $sources[3]->name());
@@ -142,13 +147,19 @@ final class CollectorTest extends TestCase
     public function defaultCollectsEveryFixture(): void
     {
         $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
+            $feeds = [
+                WordPressSite::kawaguchiNews()->feedUrl() => 'wordpress/kawaguchi-news-feed.xml',
+                WordPressSite::kawaguchiInterview()->feedUrl() => 'wordpress/kawaguchi-interview-feed.xml',
+                WordPressSite::isesaki()->feedUrl() => 'wordpress/isesaki-feed.xml',
+            ];
             $wordpress = [
-                WordPressSite::kawaguchiNews()->endpoint() => 'wordpress/kawaguchi-news.json',
-                WordPressSite::kawaguchiInterview()->endpoint() => 'wordpress/kawaguchi-interview.json',
-                WordPressSite::isesaki()->endpoint() => 'wordpress/isesaki-posts.json',
                 WordPressSite::hamamatsu()->endpoint() => 'wordpress/hamamatsu-newsinfo.json',
                 WordPressSite::sanyo()->endpoint() => 'wordpress/sanyo-posts.json',
             ];
+
+            if (isset($feeds[$url])) {
+                return new MockResponse(Fixtures::read($feeds[$url]));
+            }
 
             if ($url === AutoraceJpSource::FEED_URL) {
                 return new MockResponse(Fixtures::read('autorace-jp/rss.xml'));
@@ -182,8 +193,9 @@ final class CollectorTest extends TestCase
         self::assertSame([], $result->failures);
         self::assertSame(18, $client->getRequestsCount());
         self::assertCount(17, $sleeper->calls);
-        self::assertSame('autorace.jp', $result->articles[0]->source);
-        self::assertSame('038810', $result->articles[0]->id);
+        // 新しい順。RSS のフィクスチャ（2026-12-03 採取）の川口 news が最も新しい
+        self::assertSame('kawaguchi', $result->articles[0]->source);
+        self::assertSame('13913', $result->articles[0]->id);
 
         $keys = array_values(array_unique(array_map(static fn(Article $article): string => $article->source, $result->articles)));
         sort($keys);
