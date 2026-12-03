@@ -78,4 +78,17 @@ final readonly class WordPressSite
     {
         return $this->baseUrl . '/wp-json/wp/v2/' . $this->restType;
     }
+
+    /**
+     * RSS 2.0 の URL。posts はサイトの /feed/、独自の投稿タイプはアーカイブの /{種類}/feed/。
+     * 独自の投稿タイプは REST のルート名とアーカイブのスラッグが同じ前提（川口の news / interview はそう）。
+     *
+     * @return string
+     */
+    public function feedUrl(): string
+    {
+        return $this->restType === 'posts'
+            ? $this->baseUrl . '/feed/'
+            : $this->baseUrl . '/' . $this->restType . '/feed/';
+    }
 }
