@@ -28,8 +28,8 @@ Google ニュース RSS を7クエリ（オートレース / SG / 各場名）�
 | A1 | AUTORACE.JP（公式） | `https://autorace.jp/rss.xml` | 15 | RSS 2.0。description に本文HTML込み。ニュース・整備情報・日刊提供記事 |
 | A2 | 日刊スポーツ オート | `https://www.nikkansports.com/public_race/auto/atom.xml` | 10 | Atom。最多ソース |
 | A3 | YouTube オートレース公式 | `https://www.youtube.com/feeds/videos.xml?channel_id=UCJAPqcMNYk3HMknRuPMNvKA` | 15 | 中継・ダイジェスト・速報 |
-| A4 | 川口オート（公式） | `https://www.kawaguchiauto.jp/news/feed/` / `https://www.kawaguchiauto.jp/interview/feed/` | 各10 | WordPress。`/feed/` 本体は空。REST: `/wp-json/wp/v2/news`, `/wp-json/wp/v2/interview` |
-| A5 | 伊勢崎オート（公式） | `https://www.isesaki-auto.jp/feed/` | 10 | WordPress |
+| A4 | 川口オート（公式） | `https://www.kawaguchiauto.jp/news/feed/` / `https://www.kawaguchiauto.jp/interview/feed/` | 各10 | WordPress。`/feed/` 本体は空。REST（`/wp-json/wp/v2/news`, `/wp-json/wp/v2/interview`）は 2026-11-08 ごろからログイン必須（HTTP 401 `rest_login_required`）なので RSS で取る |
+| A5 | 伊勢崎オート（公式） | `https://www.isesaki-auto.jp/feed/` | 10 | WordPress。REST は 2026-12-01 からログイン必須（HTTP 401 `rest_login_required`）なので RSS で取る |
 | A6 | 山陽オート（公式） | `https://sanyoauto.jp/feed/` | 10 | WordPress |
 | A7 | 浜松オート（公式） | `https://www.hamamatsuauto.jp/wp-json/wp/v2/newsinfo` | 任意 | `/feed/` は空。REST API で取得。HTML: `/newsinfo/?newstype=news\|race\|event` |
 | A8 | オッズパーク AKIブログ | `https://blog.oddspark.com/aki_blog/atom.xml` | 15 | オート中心だが競馬記事も混在 |

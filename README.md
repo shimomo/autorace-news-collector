@@ -4,7 +4,7 @@
 [![psalm](https://github.com/shimomo/autorace-news-collector/actions/workflows/psalm.yml/badge.svg)](https://github.com/shimomo/autorace-news-collector/actions/workflows/psalm.yml)
 [![lint](https://github.com/shimomo/autorace-news-collector/actions/workflows/lint.yml/badge.svg)](https://github.com/shimomo/autorace-news-collector/actions/workflows/lint.yml)
 
-オートレースの最新記事を、公式サイトの RSS、日刊スポーツの Atom、各レース場公式サイトの WordPress REST API、公式 YouTube チャンネルのフィードから集めて `Article` の配列として返す PHP ライブラリです。
+オートレースの最新記事を、公式サイトの RSS、日刊スポーツの Atom、各レース場公式サイトの WordPress（RSS と REST API）、公式 YouTube チャンネルのフィードから集めて `Article` の配列として返す PHP ライブラリです。
 
 保存・既読管理・重複排除は呼び出し側の責務です。HTML の一覧ページはスクレイピングしません。
 
@@ -37,7 +37,7 @@ foreach ($result->failures as $failure) {
 }
 ```
 
-ソースをキーで絞る場合は `only()` / `without()` を使います。存在しないキーと空の `only()` は `InvalidArgumentException` になります（設定漏れで黙って 0 件にならないため）。`maxPages` は各レース場（WordPress）で `since` を指定したときのページ送り上限です（既定 3）。
+ソースをキーで絞る場合は `only()` / `without()` を使います。存在しないキーと空の `only()` は `InvalidArgumentException` になります（設定漏れで黙って 0 件にならないため）。`maxPages` は REST API で取るレース場（浜松・山陽）で `since` を指定したときのページ送り上限です（既定 3）。RSS で取るレース場（川口・伊勢崎）はフィードの最新10件だけを読みます。
 
 ```php
 $collector = Collector::default(maxPages: 5)->only('autorace.jp', 'kawaguchi');
@@ -51,14 +51,14 @@ use Shimomo\AutoraceNewsCollector\Collector;
 use Shimomo\AutoraceNewsCollector\Http\HttpFetcher;
 use Shimomo\AutoraceNewsCollector\Http\NativeSleeper;
 use Shimomo\AutoraceNewsCollector\Sources\AutoraceJpSource;
+use Shimomo\AutoraceNewsCollector\Sources\WordPressFeedSource;
 use Shimomo\AutoraceNewsCollector\Sources\WordPressSite;
-use Shimomo\AutoraceNewsCollector\Sources\WordPressSource;
 use Symfony\Component\HttpClient\HttpClient;
 
 $fetcher   = new HttpFetcher(HttpClient::create(), new NativeSleeper(), interval: 2.0);
 $collector = new Collector([
     new AutoraceJpSource($fetcher),
-    new WordPressSource(WordPressSite::kawaguchiNews(), $fetcher),
+    new WordPressFeedSource(WordPressSite::kawaguchiNews(), $fetcher),
 ]);
 ```
 
@@ -99,13 +99,15 @@ $collector = new Collector([new ArraySource('autorace.jp', 'AUTORACE.JP', [$arti
 |---|---|---|---|---|
 | `autorace.jp` | AUTORACE.JP | RSS | フィードに本文 HTML | 15 |
 | `nikkansports` | 日刊スポーツ | Atom ＋ 記事ページ | 記事ページから抽出 | 10 |
-| `kawaguchi` | 川口オートレース | WordPress REST（お知らせ・選手インタビュー） | API に本文 | 最大 100 |
-| `isesaki` | 伊勢崎オートレース | WordPress REST | API に本文（空の投稿が多い） | 最大 100 |
+| `kawaguchi` | 川口オートレース | WordPress RSS（お知らせ・選手インタビュー） | フィードに本文 | 各 10 |
+| `isesaki` | 伊勢崎オートレース | WordPress RSS | フィードに本文（空の投稿が多い） | 10 |
 | `hamamatsu` | 浜松オート | WordPress REST | API に本文 | 最大 100 |
 | `sanyo` | 山陽オート | WordPress REST | API に本文 | 最大 100 |
 | `youtube` | オートレース公式 YouTube | Atom | 動画説明文 | 15 |
 
 飯塚オート公式は RSS も API も無いため対象外です。
+
+川口と伊勢崎は REST API をログイン必須にした（川口は 2026年11月8日ごろ、伊勢崎は 2026年12月1日。HTTP 401 `rest_login_required`）ので、RSS（`WordPressFeedSource`）で取ります。記事 ID は RSS の guid の `p=` で、REST の投稿 ID と同じ番号です（REST で保存した記事と二重になりません）。RSS にはアイキャッチが無いので `thumbnailUrl` は本文先頭の画像になり、川口のお知らせの独自の分類は `categories` に出ません。
 
 ---
 
